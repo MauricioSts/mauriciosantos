@@ -70,14 +70,14 @@ function Phone({ title, hint, live, status, nowLabel, minLabel, notes, locale, p
   const rotZ = useTransform(p, [0, 0.3], [-14, 0])
   const y = useTransform(p, [0, 0.3], ['34%', '0%'])
   const scale = useTransform(p, [0, 0.3], [0.78, 1])
-  const sheen = useTransform(p, [0.05, 0.35], ['-60%', '160%'])
+  const sheen = useTransform(p, [0.05, 0.35], ['-100%', '100%'])
   /* a tela acorda depois que ele assenta */
   const sleep = useTransform(p, [0.2, 0.32], [1, 0])
   const wall = useTransform(p, [0.2, 0.45], [1.18, 1])
   /* a ilha vira Live Activity */
-  const isW = useTransform(p, [0.34, 0.44], ['31%', '90%'])
-  const isH = useTransform(p, [0.34, 0.44], ['3.4%', '8.6%'])
-  const isR = useTransform(p, [0.34, 0.44], ['999px', '22px'])
+  /* A ilha já nasce no tamanho final e é recortada por clip-path até virar a
+     pílula pequena: animar largura e altura recalculava o layout a cada quadro */
+  const isClip = useTransform(p, [0.34, 0.44], ['inset(0% 32.8% 60.5% 32.8% round 40px)', 'inset(0% 0% 0% 0% round 22px)'])
   const isIn = useTransform(p, [0.42, 0.47], [0, 1])
   /* texto de fora */
   const titleOp = useTransform(p, [0, 0.16], [1, 0])
@@ -107,7 +107,7 @@ function Phone({ title, hint, live, status, nowLabel, minLabel, notes, locale, p
             <div className="psc-status"><span>{time}</span><span className="psc-sig"><i /><i /><i /><i /></span></div>
 
             {/* Dynamic Island: pílula preta que cresce e vira a Live Activity */}
-            <Motion.div className="psc-island" style={m({ width: isW, height: isH, borderRadius: isR })}>
+            <Motion.div className="psc-island" style={m({ clipPath: isClip })}>
               <Motion.div className="psc-live" style={m({ opacity: isIn })}>
                 <img src={photo} alt="" />
                 <span><b>Mauricio Santos</b><i>{live}</i></span>
@@ -128,7 +128,7 @@ function Phone({ title, hint, live, status, nowLabel, minLabel, notes, locale, p
             <div className="psc-home" />
             <Motion.i className="psc-sleep" style={m({ opacity: sleep })} />
           </div>
-          <Motion.i className="psc-sheen" style={m({ x: sheen })} />
+          <i className="psc-sheen"><Motion.i style={m({ x: sheen })} /></i>
         </Motion.div>
       </div>
 

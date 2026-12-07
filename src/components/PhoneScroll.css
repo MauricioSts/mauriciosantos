@@ -11,7 +11,10 @@
 .psc-persp{position:relative;perspective:calc(var(--pu) * 320);perspective-origin:50% 30%}
 /* luz azul atrás do aparelho, que acende junto com a tela */
 .psc-halo{position:absolute;inset:-18% -40%;z-index:-1;pointer-events:none;
-  background:radial-gradient(45% 40% at 50% 48%,rgba(10,132,255,.38),rgba(94,92,230,.16) 50%,transparent 72%);filter:blur(calc(var(--pu) * 6))}
+  /* sem filter:blur: o degradê já é macio, e o blur obrigava o navegador a
+     redesenhar essa área enorme a cada quadro do fade */
+  background:radial-gradient(45% 40% at 50% 48%,rgba(10,132,255,.34),rgba(94,92,230,.14) 45%,rgba(10,132,255,.04) 62%,transparent 74%);
+  will-change:opacity}
 
 /* ---- corpo: aro de titânio, vidro preto, botões laterais ---- */
 .psc-phone{position:relative;width:var(--pw);aspect-ratio:9/19.5;border-radius:calc(var(--pu) * 16.5);
@@ -24,9 +27,12 @@
 .psc-vu{left:calc(var(--pu) * -.8);top:25%;height:9%}
 .psc-vd{left:calc(var(--pu) * -.8);top:36%;height:9%}
 .psc-pwr{right:calc(var(--pu) * -.8);top:28%;height:14%}
-/* reflexo que atravessa o vidro enquanto ele gira */
-.psc-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;
-  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 48%,transparent 60%);mix-blend-mode:screen}
+/* Reflexo que atravessa o vidro enquanto ele gira. A moldura fica parada e
+   recorta; só a faixa de luz desliza por dentro, num transform puro (sem
+   mix-blend-mode, que forçava repintura a cada quadro e travava). */
+.psc-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;z-index:10}
+.psc-sheen i{position:absolute;top:0;bottom:0;left:0;width:100%;will-change:transform;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.07) 42%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.07) 58%,transparent 70%)}
 
 .psc-screen{position:relative;width:100%;height:100%;border-radius:calc(var(--pu) * 13.6);overflow:hidden;background:#000;
   isolation:isolate;font-size:calc(var(--pu) * 4.5);color:#fff;
@@ -43,8 +49,8 @@
 .psc-sig i:nth-child(1){height:35%}.psc-sig i:nth-child(2){height:55%}.psc-sig i:nth-child(3){height:78%}.psc-sig i:nth-child(4){height:100%}
 
 /* ---- Dynamic Island / Live Activity ---- */
-.psc-island{position:absolute;top:calc(var(--pu) * 3);left:50%;transform:translateX(-50%);z-index:4;width:31%;height:3.4%;
-  border-radius:999px;background:#000;overflow:hidden;box-shadow:0 calc(var(--pu) * 2) calc(var(--pu) * 6) rgba(0,0,0,.4)}
+.psc-island{position:absolute;top:calc(var(--pu) * 3);left:5%;z-index:4;width:90%;height:8.6%;
+  border-radius:22px;background:#000;overflow:hidden;will-change:clip-path}
 .psc-live{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--pu) * 3);padding:0 calc(var(--pu) * 4)}
 .psc-live img{width:calc(var(--pu) * 11);height:calc(var(--pu) * 11);border-radius:50%;object-fit:cover;object-position:center 20%;flex:none}
 .psc-live span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
@@ -91,5 +97,4 @@
   .psc{height:auto}
   .psc-stage{position:relative;height:auto;padding:80px 0 20px}
   .psc-sleep,.psc-sheen{display:none}
-  .psc-island{width:90%;height:8.6%;border-radius:22px}
 }

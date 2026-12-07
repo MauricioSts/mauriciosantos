@@ -164,14 +164,14 @@ function useCoreStack() {
 /* ---------------- reveal ---------------- */
 const EASE = 'cubic-bezier(.32,.72,0,1)'
 const TRANS = `opacity 1s ${EASE}, transform 1.1s ${EASE}, filter 1s ${EASE}`
-function Reveal({ as = 'div', className = '', style, delay = 0, y = 26, children, ...rest }) {
-  const ref = useRef(null)
+/* Entrada na tela: nasce visível e só esconde o que está abaixo da dobra; quando
+   chega a 90% da altura, entra. Usado pelo Reveal, pelos títulos e contadores. */
+function useEnter(ref) {
   const [st, setSt] = useState('show')
-  // nasce visível: só esconde o que entrou abaixo da dobra
   useLayoutEffect(() => {
     const el = ref.current
     if (el && el.getBoundingClientRect().top > viewport().h * 0.9) setSt('pre')
-  }, [])
+  }, [ref])
   useEffect(() => {
     if (st !== 'pre') return
     const check = () => {
@@ -184,13 +184,66 @@ function Reveal({ as = 'div', className = '', style, delay = 0, y = 26, children
     const tm = setTimeout(() => { setSt('in'); off() }, 2600) // rede de segurança: nada fica em branco
     check()
     return off
-  }, [st])
-  const hidden = st === 'pre'
+  }, [st, ref])
+  return st
+}
+
+function Reveal({ as = 'div', className = '', style, delay = 0, y = 26, children, ...rest }) {
+  const ref = useRef(null)
+  const hidden = useEnter(ref) === 'pre'
   const Tag = as
   return <Tag ref={ref} className={className} {...rest}
     style={{ ...style, opacity: hidden ? 0 : 1, transform: hidden ? `translateY(${y}px)` : 'none', filter: hidden ? 'blur(10px)' : 'none', transition: TRANS, transitionDelay: (hidden ? 0 : delay) + 'ms' }}>
     {children}
   </Tag>
+}
+
+/* Blur Text (React Bits), do jeito da Apple: o título entra palavra por palavra,
+   cada uma saindo do desfoque e subindo um pouco. Terminada a entrada, nenhuma
+   palavra fica com filtro ou transform, então o texto volta a ser vetor nítido. */
+function BlurTitle({ title, dim }) {
+  const ref = useRef(null)
+  const st = useEnter(ref)
+  let n = 0
+  const words = (txt) => txt.split(' ').map((w, k) => {
+    const i = n++
+    return <span key={k} className="bw" style={{ transitionDelay: st === 'in' ? i * 55 + 'ms' : '0ms' }}>{w}{' '}</span>
+  })
+  return <h2 ref={ref} className={'big btitle' + (st === 'pre' ? ' pre' : '')} aria-label={title + ' ' + dim}>
+    <span aria-hidden="true">{words(title)}</span>
+    <span className="dim" aria-hidden="true">{words(dim)}</span>
+  </h2>
+}
+
+/* Count Up (React Bits): o número sobe de zero quando entra na tela, com a
+   desaceleração do iOS. Sem movimento reduzido, mostra o valor final direto. */
+function CountUp({ to, suffix = '' }) {
+  const ref = useRef(null)
+  const [v, setV] = useState(to)
+  /* conta só quando o número aparece de verdade (60% visível); a rede de
+     segurança do Reveal dispararia fora da tela e a contagem passaria sem ninguém ver */
+  useEffect(() => {
+    const el = ref.current; if (!el || reduced()) return
+    if (el.getBoundingClientRect().top < viewport().h * 0.9) return // já estava na tela: fica o valor final
+    setV(0)
+    let raf, fin
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      let t0
+      const step = (t) => {
+        if (t0 == null) t0 = t
+        const k = Math.min(1, (t - t0) / 1300)
+        setV(Math.round(to * (1 - Math.pow(1 - k, 4))))
+        if (k < 1) raf = requestAnimationFrame(step)
+      }
+      raf = requestAnimationFrame(step)
+      fin = setTimeout(() => setV(to), 1500) // aba em segundo plano pausa o rAF: o número final chega mesmo assim
+    }, { threshold: 0.6 })
+    io.observe(el)
+    return () => { io.disconnect(); cancelAnimationFrame(raf); clearTimeout(fin) }
+  }, [to])
+  return <b ref={ref} className="cup">{v}{suffix}</b>
 }
 
 /* Parallax: o elemento anda em sentido contrário à rolagem, numa fração da
@@ -365,9 +418,9 @@ function MacAbout() {
       </div>
     </div>
     <div className="sts">
-      <div className="st"><b>9</b>{t.hero.stats.projects}</div>
-      <div className="st"><b>2+</b>{t.hero.stats.years}</div>
-      <div className="st"><b>2</b>{t.hero.stats.degrees}</div>
+      <div className="st"><CountUp to={9} />{t.hero.stats.projects}</div>
+      <div className="st"><CountUp to={2} suffix="+" />{t.hero.stats.years}</div>
+      <div className="st"><CountUp to={2} />{t.hero.stats.degrees}</div>
     </div>
   </>
 }
@@ -445,6 +498,17 @@ function MacContact() {
       <a href={LINKS.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
   </div>
+}
+
+/* Gradual Blur (React Bits) nas bordas da tela, como o scroll edge effect do
+   iOS: o conteúdo que passa por baixo da barra de cima (e da de abas, no
+   celular) vai desfocando aos poucos em vez de cortar seco. São camadas de
+   backdrop-filter com máscaras em degraus, cada uma desfocando mais. */
+function ScrollEdges() {
+  return <>
+    <div className="edge top" aria-hidden="true"><i /><i /><i /></div>
+    <div className="edge bot" aria-hidden="true"><i /><i /><i /></div>
+  </>
 }
 
 /* ---------------- header ---------------- */
@@ -556,7 +620,7 @@ function Hero({ go, open }) {
     <div className="wrap hero-in" ref={intro}>
       <Reveal className="kick" y={14}>{t.hero.kick}</Reveal>
       <Reveal as="h1" delay={60} y={18}>Mauricio Santos</Reveal>
-      <Reveal className="sub" delay={130} y={18}><b>{t.hero.role}</b></Reveal>
+      <Reveal className="sub" delay={130} y={18}><b dangerouslySetInnerHTML={{ __html: t.hero.role }} /></Reveal>
       <Reveal className="cta" delay={200} y={14}>
         <button className="btn" onClick={() => go('projetos')}>{t.hero.ctaProjects}<span className="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12h13M13 6l6 6-6 6" /></svg></span></button>
         <a className="alink" href="#contato" onClick={(ev) => { ev.preventDefault(); go('contato') }}>
@@ -590,9 +654,9 @@ function Hero({ go, open }) {
         <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP2 }} />
       </Reveal>
       <Reveal className="mwid" delay={100} y={16}>
-        <div><b>9</b><span>{t.hero.stats.projects}</span></div>
-        <div><b>2+</b><span>{t.hero.stats.years}</span></div>
-        <div><b>2</b><span>{t.hero.stats.degrees}</span></div>
+        <div><CountUp to={9} /><span>{t.hero.stats.projects}</span></div>
+        <div><CountUp to={2} suffix="+" /><span>{t.hero.stats.years}</span></div>
+        <div><CountUp to={2} /><span>{t.hero.stats.degrees}</span></div>
       </Reveal>
     </div>
 
@@ -620,7 +684,7 @@ function Latest({ open }) {
   return <TechScan><section id="ultimo" className="latest" ref={ref}>
     <div className="wrap">
       <Reveal className="chapter" y={14}>{t.latest.chapter}</Reveal>
-      <Reveal as="h2" className="big" delay={50}>{t.latest.title}<span className="dim">{t.latest.dim}</span></Reveal>
+      <BlurTitle title={t.latest.title} dim={t.latest.dim} />
       <Reveal className="lede" delay={110}>{p.head}</Reveal>
     </div>
     <Reveal className="lvwrap" delay={80}>
@@ -679,7 +743,7 @@ function Highlights({ open }) {
     <div className="rail" ref={rail}>
       {projects.map((p, i) => (
         <Reveal as="article" key={p.id} className="hcard" delay={Math.min(i, 3) * 70}>
-          <button className="hopen" onClick={() => open(i)} aria-label={p.name}>
+          <button className="hopen" onClick={() => open(i)} onMouseMove={spot} aria-label={p.name}>
             <div className="top">
               <div className="n">{p.num} · <span className={p.rainbow ? 'rainbow' : undefined}>{p.type.toUpperCase()}</span></div>
               <h3>{p.head}</h3>
@@ -745,7 +809,7 @@ function Products({ open }) {
   return <TechScan><section id="produtos" className="prodsec" ref={ref}>
     <div className="wrap">
       <Reveal className="chapter" y={14}>{t.products.chapter}</Reveal>
-      <Reveal as="h2" className="big" delay={50}>{t.products.title}<span className="dim">{t.products.dim}</span></Reveal>
+      <BlurTitle title={t.products.title} dim={t.products.dim} />
       <Reveal className="lede" delay={110}>{t.products.lede}</Reveal>
     </div>
     <div className="bento">
@@ -801,7 +865,7 @@ function MobileApps({ open }) {
   return <TechScan><section id="mobile" className="mobsec">
     <div className="wrap">
       <Reveal className="chapter" y={14}>{t.mobile.chapter}</Reveal>
-      <Reveal as="h2" className="big" delay={50}>{t.mobile.title}<span className="dim">{t.mobile.dim}</span></Reveal>
+      <BlurTitle title={t.mobile.title} dim={t.mobile.dim} />
       <Reveal className="lede" delay={110}>{t.mobile.lede}</Reveal>
     </div>
     <Reveal className="fanwrap" delay={80} y={34}>
@@ -843,7 +907,7 @@ function Stack() {
   return <TechScan><section id="stack">
     <div className="wrap">
       <Reveal className="chapter" y={14}>{t.stack.chapter}</Reveal>
-      <Reveal as="h2" className="big" delay={50}>{t.stack.title}<span className="dim">{t.stack.dim}</span></Reveal>
+      <BlurTitle title={t.stack.title} dim={t.stack.dim} />
       <Reveal className="lede" delay={110}>{t.stack.lede}</Reveal>
       <Reveal delay={80} style={{ marginTop: 56 }}>
         <div className="segwrap">
@@ -893,7 +957,7 @@ function Experience() {
   return <TechScan><section id="experiencia">
     <div className="wrap">
       <Reveal className="chapter" y={14}>{t.experience.chapter}</Reveal>
-      <Reveal as="h2" className="big" delay={50}>{t.experience.title}<span className="dim">{t.experience.dim}</span></Reveal>
+      <BlurTitle title={t.experience.title} dim={t.experience.dim} />
       <Reveal className="lede" delay={110}>{t.experience.lede}</Reveal>
       <div className="exp" ref={wrapRef}>
         <div className="vrail"><i ref={fillRef}></i></div>
@@ -960,7 +1024,7 @@ function Contact() {
   }
   return <section id="contato" className="cta-sec">
     <div className="wrap">
-      <Reveal as="h2" className="big" delay={50}>{t.contact.title}<span className="dim">{t.contact.dim}</span></Reveal>
+      <BlurTitle title={t.contact.title} dim={t.contact.dim} />
       <Reveal className="lede" delay={110}>{t.contact.lede}</Reveal>
       <Reveal className="crow" delay={170}>
         <a className="btn" href={'mailto:' + MAIL}>{t.contact.send}<span className="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12h13M13 6l6 6-6 6" /></svg></span></a>
@@ -1103,6 +1167,7 @@ export default function Site() {
   }
 
   return <>
+    <ScrollEdges />
     <Nav active={active} go={go} />
     <Hero go={go} open={setDetail} />
     <Latest open={setDetail} />

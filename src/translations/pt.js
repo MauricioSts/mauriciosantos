@@ -17,7 +17,7 @@ export const pt = {
   // Hero + tela do MacBook
   hero: {
     kick: 'Portfólio',
-    role: 'Desenvolvedor Full-stack.',
+    role: 'Desenvolvedor <em>Full-stack Mobile</em>.',
     ctaProjects: 'Ver projetos',
     ctaTalk: 'Falar comigo',
     scrollCue: 'Role para baixo',

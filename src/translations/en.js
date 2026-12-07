@@ -17,7 +17,7 @@ export const en = {
   // Hero + MacBook screen
   hero: {
     kick: 'Portfolio',
-    role: 'Full-stack Developer.',
+    role: '<em>Full-stack Mobile</em> Developer.',
     ctaProjects: 'See projects',
     ctaTalk: 'Get in touch',
     scrollCue: 'Scroll down',
