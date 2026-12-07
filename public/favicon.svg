@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3aa0ff"/><stop offset=".55" stop-color="#0a5cff"/><stop offset="1" stop-color="#3b1fd1"/></linearGradient>
+  <radialGradient id="bloom" cx=".28" cy=".18" r=".8"><stop offset="0" stop-color="#9ee7ff" stop-opacity=".55"/><stop offset=".6" stop-color="#9ee7ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient>
+  <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9e6ff"/></linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="topEdge"><rect width="1024" height="420"/></clipPath>
+  <clipPath id="squircle"><rect width="1024" height="1024" rx="230"/></clipPath>
+</defs>
+<g clip-path="url(#squircle)">
+<g>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#bloom)"/>
+  <!-- lâmina de vidro atrás do glifo -->
+  <!-- glifo M em traço arredondado, como um SF Symbol -->
+  <path d="M296 724V318l216 258 216-258v406" fill="none" stroke="#06122b" stroke-opacity=".35" stroke-width="124" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 14)"/>
+  <path d="M296 724V318l216 258 216-258v406" fill="none" stroke="url(#glyph)" stroke-width="124" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="1024" height="1024" fill="url(#sheen)"/>
+</g>
+</g></svg>

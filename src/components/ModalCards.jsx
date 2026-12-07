@@ -18,6 +18,12 @@ const VARIANTS = {
     exit: { opacity: 0, scale: 0.96, y: 14 },
   },
   fade: { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } },
+  /* folha do iOS: sobe da borda de baixo e desce por ela ao fechar */
+  sheet: {
+    initial: { y: '100%' },
+    animate: { y: 0 },
+    exit: { y: '100%' },
+  },
   slide: {
     initial: { opacity: 0, y: '7%' },
     animate: { opacity: 1, y: 0 },

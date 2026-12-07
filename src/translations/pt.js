@@ -1,5 +1,8 @@
 export const pt = {
   // Header / navegação
+  // barra de abas do celular
+  tabs: { home: 'Início', produtos: 'Produtos', projetos: 'Projetos', stack: 'Stack', experiencia: 'Carreira' },
+
   nav: {
     products: 'Produtos',
     overview: 'Visão geral',
@@ -18,6 +21,15 @@ export const pt = {
     ctaProjects: 'Ver projetos',
     ctaTalk: 'Falar comigo',
     scrollCue: 'Role para baixo',
+    // iPhone do hero no celular
+    phone: {
+      title: 'Role para desbloquear',
+      hint: 'Toque numa notificação para abrir o projeto.',
+      live: 'Disponível para projetos',
+      status: 'online',
+      now: 'agora',
+      min: 'min'
+    },
     scrollHint: 'Role para abrir',
     url: 'mauriciosts.com/sobre',
     aboutNav: 'Sobre mim',
@@ -71,14 +83,6 @@ export const pt = {
       problem: 'O Programa Leite Potiguar entrega leite todo dia em vários pontos do estado, e a equipe registra essa operação pelo celular, com o app já publicado na Play Store.',
       solution: 'Entrei no app depois dele no ar: mantenho o que já roda, corrijo o que aparece e sigo evoluindo as telas da operação, do login ao registro no ponto de distribuição.',
       description: 'App do Programa Leite Potiguar na Play Store, onde eu faço a manutenção.'
-    },
-    ssk: {
-      type: 'App mobile',
-      role: 'Produto próprio',
-      head: 'Uma senha-mestra que não sai do aparelho.',
-      problem: 'Gerenciador de senhas quase sempre pede confiança em um servidor: a chave que abre tudo fica do outro lado.',
-      solution: 'O SSK — Sethas Security Keys — guarda os cofres no próprio aparelho, com criptografia local: a senha-mestra não é enviada e não pode ser recuperada por mim. Destranca por senha-mestra ou biometria, aceita mais de um cofre no mesmo aparelho e tem kit de recuperação para quem esquece. Está em desenvolvimento.',
-      description: 'Cofre de senhas com criptografia local: nada sai do aparelho. Em desenvolvimento.'
     },
     patchMap: {
       type: 'App mobile',
@@ -155,12 +159,11 @@ export const pt = {
   // Apps mobile
   mobile: {
     chapter: 'Mobile',
-    title: 'Três apps no bolso.',
+    title: 'Dois apps no bolso.',
     dim: 'Toque no aparelho para abrir o projeto.',
-    lede: 'Dois eu levantei do zero: o PatchMap, que roda em campo na SETHAS, e o SSK, ainda em desenvolvimento. No terceiro, o app do Programa Leite Potiguar, entrei depois que ele já estava na Play Store e cuido da manutenção.',
+    lede: 'O PatchMap eu levantei do zero, e ele roda em campo na SETHAS. No app do Programa Leite Potiguar entrei depois que ele já estava na Play Store e cuido da manutenção.',
     open: 'Abrir',
     built: 'Criado do zero',
-    building: 'Do zero · em desenvolvimento',
     maintained: 'Manutenção'
   },
 
@@ -262,9 +265,8 @@ export const pt = {
 
   // Contato
   contact: {
-    chapter: 'Contato',
-    title: 'A melhor hora de conversar',
-    dim: 'é agora.',
+    title: 'Tem um projeto em mente?',
+    dim: 'Vamos tirar do papel.',
     lede: 'Estou aberto a oportunidades, freelas e parcerias. Me manda uma mensagem que eu respondo.',
     send: 'Enviar e-mail',
     copy: 'Copiar e-mail',

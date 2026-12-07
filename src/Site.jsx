@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef, useLayoutEffect, useMemo, useCallback } from 'react'
+import { AnimatePresence, motion as Motion } from 'framer-motion'
 import { useLanguage } from './contexts/LanguageContext'
 import { useTranslation } from './hooks/useTranslation'
 import TechScan from './components/TechScan'
 import ModalCard from './components/ModalCards'
 import Device from './components/Device'
 import MacbookScroll from './components/MacbookScroll'
+import PhoneScroll from './components/PhoneScroll'
 
 const MAIL = 'contatomauriciosts@gmail.com'
 const LINKS = {
@@ -23,6 +25,8 @@ function viewport() {
   if (window.innerWidth !== vpW || !COARSE) { vpW = window.innerWidth; vpH = window.innerHeight }
   return { w: vpW, h: vpH }
 }
+/* no celular o detalhe abre como folha do iOS, subindo de baixo */
+const SHEET = typeof window !== 'undefined' ? matchMedia('(max-width:900px)') : { matches: false }
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion:reduce)').matches
 
 /* ---------------- dados (conteúdo real do repo) ---------------- */
@@ -98,7 +102,7 @@ function useExperiences() {
   ], [e, k, now, language])
 }
 
-/* Apps que só existem no celular. PLP e SSK ficam fora da lista de projetos
+/* Apps que só existem no celular. O PLP fica fora da lista de projetos
    de propósito: abrem o mesmo modal de detalhe, mas não entram no carrossel
    nem na navegação anterior/próximo dele. O PatchMap aponta para o índice da
    lista, então continua sendo o mesmo projeto em todo lugar. */
@@ -124,19 +128,6 @@ function useMobileApps() {
       {
         id: 'patchmap', name: 'PatchMap', tag: m.built,
         image: '/patchmap-app.png', target: patchmap,
-      },
-      {
-        id: 'ssk', name: 'SSK', tag: m.building,
-        image: '/ssk-1.png',
-        target: {
-          id: 'ssk', num: '08', name: 'SSK', year: '2026',
-          /* 1 é o login, que também vai no aparelho do leque; o resto é a
-             galeria do detalhe, na ordem em que o app é usado. */
-          images: ['/ssk-1.png', '/ssk-2.png', '/ssk-3.png', '/ssk-4.png', '/ssk-5.png', '/ssk-6.png', '/ssk-7.png', '/ssk-8.png'],
-          portrait: true,
-          tags: ['React Native', 'TypeScript'],
-          accent: '#06211c', glow: '#1f9d78', ...p.ssk,
-        },
       },
     ]
   }, [projects, p, m])
@@ -279,36 +270,179 @@ function Portrait() {
   </svg>
 }
 
-function MacScreen() {
+/* A tela do notebook é um mini-site de verdade: a barra lateral troca o painel,
+   a URL acompanha e os itens levam para o mesmo lugar que levariam na página
+   (projeto abre o detalhe, experiência rola até a seção, contato manda e-mail).
+   Tudo é dimensionado em em sobre --u, então cresce junto com a tela sem borrar. */
+const MAC_PANES = ['projetos', 'sobre', 'stack', 'experiencia', 'contato']
+const MAC_SLUG = { pt: MAC_PANES, en: ['projects', 'about', 'stack', 'experience', 'contact'] }
+
+function MacScreen({ open, go, notes = [] }) {
   const t = useTranslation()
+  const { language } = useLanguage()
+  const [pane, setPane] = useState('sobre')
+  const labels = { projetos: t.nav.projects, sobre: t.hero.aboutNav, stack: t.nav.stack, experiencia: t.nav.experience, contato: t.nav.contact }
+  const slug = (MAC_SLUG[language] || MAC_SLUG.pt)[MAC_PANES.indexOf(pane)]
   return <div className="osx">
-    <div className="tb"><i></i><i></i><i></i><span className="url">{t.hero.url}</span></div>
+    <div className="tb">
+      <i className="r"></i><i className="y"></i><i className="g"></i>
+      <span className="url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>mauriciosts.com/{slug}</span>
+    </div>
     <div className="cols">
-      <div className="side">
+      <nav className="side" aria-label={t.hero.aboutNav}>
         <div className="av"><b>MS</b> Mauricio</div>
-        <div className="nv">{t.nav.projects}</div>
-        <div className="nv on">{t.hero.aboutNav}</div>
-        <div className="nv">{t.nav.stack}</div>
-        <div className="nv">{t.nav.experience}</div>
-        <div className="nv">{t.nav.contact}</div>
+        {MAC_PANES.map(id => (
+          <button key={id} className={'nv' + (pane === id ? ' on' : '')} onClick={() => setPane(id)}
+            aria-current={pane === id ? 'page' : undefined}>{labels[id]}</button>
+        ))}
+      </nav>
+      <div className="body" key={pane}>
+        {pane === 'sobre' && <MacAbout />}
+        {pane === 'projetos' && <MacProjects open={open} />}
+        {pane === 'stack' && <MacStack />}
+        {pane === 'experiencia' && <MacExperience go={go} />}
+        {pane === 'contato' && <MacContact />}
       </div>
-      <div className="body">
-        <div className="prof">
-          {/* 750x1334 aguenta o mergulho: na tela cheia a célula pede ~710x1300 reais,
-              então a foto é reduzida, nunca ampliada */}
-          <div className="ph"><Portrait /><img src="/profile.jpeg" alt="Mauricio Santos" decoding="async" /></div>
-          <div className="bio">
-            <div className="h">{t.hero.aboutTitle}</div>
-            <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP1 }} />
-            <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP2 }} />
-          </div>
-        </div>
-        <div className="sts">
-          <div className="st"><b>9</b>{t.hero.stats.projects}</div>
-          <div className="st"><b>2+</b>{t.hero.stats.years}</div>
-          <div className="st"><b>2</b>{t.hero.stats.degrees}</div>
-        </div>
+    </div>
+    <MacNotes notes={notes} />
+  </div>
+}
+
+/* Notificações do macOS no canto de baixo da tela: três de uma vez, e a cada
+   poucos segundos chega uma nova no topo e as outras descem uma posição (a de
+   baixo sai). Troca sozinha com o notebook na tela; com o mouse em cima, espera. */
+function MacNotes({ notes }) {
+  const t = useTranslation()
+  const ref = useRef(null)
+  const [start, setStart] = useState(0)
+  const [seen, setSeen] = useState(false)
+  const [hover, setHover] = useState(false)
+  useEffect(() => {
+    const el = ref.current; if (!el) return
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.6 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!seen || hover || reduced() || notes.length <= 3) return
+    const id = setInterval(() => setStart(k => (k - 1 + notes.length) % notes.length), 3600)
+    return () => clearInterval(id)
+  }, [seen, hover, notes.length])
+  if (!notes.length) return null
+  const slots = [0, 1, 2].map(i => notes[(start + i) % notes.length])
+  return <div className="mnotes" ref={ref} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    {slots.map((n, i) => (
+      /* o vidro fica no lugar; o conteúdo entra de cima e sai por baixo */
+      <button key={i} className="mn" onClick={n.onClick}>
+        <AnimatePresence initial={false} mode="popLayout">
+          <Motion.span key={n.id} className="mn-in"
+            initial={{ opacity: 0, y: '-55%' }} animate={{ opacity: 1, y: '0%' }} exit={{ opacity: 0, y: '55%' }}
+            transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+            transformTemplate={({ y }) => (y === '0%' || y === 0 ? 'none' : `translateY(${y})`)}>
+            <span className="mn-ico" style={{ background: n.color }}>{n.icon}</span>
+            <span className="mn-t">
+              <span className="mn-h"><b>{n.app}</b><i>{i === 0 ? t.hero.phone.now : `${i} ${t.hero.phone.min}`}</i></span>
+              <span className="mn-b">{n.body}</span>
+            </span>
+          </Motion.span>
+        </AnimatePresence>
+      </button>
+    ))}
+  </div>
+}
+
+function MacAbout() {
+  const t = useTranslation()
+  return <>
+    <div className="prof">
+      {/* 750x1334 aguenta o mergulho: na tela cheia a célula pede ~710x1300 reais,
+          então a foto é reduzida, nunca ampliada */}
+      <div className="ph"><Portrait /><img src="/profile.jpeg" alt="Mauricio Santos" decoding="async" /></div>
+      <div className="bio">
+        <div className="h">{t.hero.aboutTitle}</div>
+        <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP1 }} />
+        <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP2 }} />
       </div>
+    </div>
+    <div className="sts">
+      <div className="st"><b>9</b>{t.hero.stats.projects}</div>
+      <div className="st"><b>2+</b>{t.hero.stats.years}</div>
+      <div className="st"><b>2</b>{t.hero.stats.degrees}</div>
+    </div>
+  </>
+}
+
+function MacProjects({ open }) {
+  const t = useTranslation()
+  const projects = useProjects()
+  return <>
+    <div className="h">{t.nav.projects}</div>
+    <div className="pgrid">
+      {projects.slice(0, 6).map((p, i) => (
+        <button key={p.id} className="pcard" style={{ '--acc': p.accent, '--glow': p.glow }} onClick={() => open(i)}>
+          <span className="pimg"><img src={p.images[0]} alt="" loading="lazy" decoding="async" /></span>
+          <b>{p.name}</b><span>{p.type}</span>
+        </button>
+      ))}
+    </div>
+  </>
+}
+
+function MacStack() {
+  const t = useTranslation()
+  const core = useCoreStack()
+  const stacks = useStacks()
+  const max = Math.max(...core.map(u => u.w))
+  return <>
+    <div className="h">{t.stack.usageTitle}</div>
+    <div className="sbars">
+      {core.map(u => (
+        <div key={u.k}>
+          <div className="sl"><span>{u.k}</span><i>{u.where}</i></div>
+          <div className="st2"><i style={{ width: (u.w / max * 100) + '%' }} /></div>
+        </div>
+      ))}
+    </div>
+    <div className="sgroups">
+      {Object.entries(stacks).map(([g, list]) => (
+        <div key={g}><small>{g}</small><div>{list.map(([nm]) => <span key={nm}>{nm}</span>)}</div></div>
+      ))}
+    </div>
+  </>
+}
+
+function MacExperience({ go }) {
+  const t = useTranslation()
+  const xs = useExperiences()
+  return <>
+    <div className="h">{t.nav.experience}</div>
+    <div className="xlist">
+      {xs.map((x, i) => (
+        <button key={i} onClick={() => go('experiencia')}>
+          <span className="xw">{x.when}</span>
+          <span className="xm"><b>{x.role}</b><span>{x.org}</span></span>
+          <span className="xk">{x.kind}</span>
+        </button>
+      ))}
+    </div>
+  </>
+}
+
+function MacContact() {
+  const t = useTranslation()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => { if (!copied) return; const tm = setTimeout(() => setCopied(false), 1600); return () => clearTimeout(tm) }, [copied])
+  const copy = async () => { try { await navigator.clipboard?.writeText(MAIL); setCopied(true) } catch { location.href = 'mailto:' + MAIL } }
+  return <div className="mcontact">
+    <div className="hh">{t.contact.title}<span>{t.contact.dim}</span></div>
+    <p>{t.contact.lede}</p>
+    <div className="crow2">
+      <a className="cbtn pri" href={'mailto:' + MAIL}>{t.contact.send}</a>
+      <button className="cbtn" onClick={copy}>{copied ? t.contact.copied : t.contact.copy}</button>
+    </div>
+    <div className="clinks">
+      <a href={LINKS.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={LINKS.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
   </div>
 }
@@ -317,47 +451,98 @@ function MacScreen() {
 function Nav({ active, go }) {
   const t = useTranslation()
   const { language, toggleLanguage } = useLanguage()
-  const [open, setOpen] = useState(false)
   const items = [[t.nav.overview, 'home'], [t.nav.products, 'produtos'], [t.nav.projects, 'projetos'], [t.nav.stack, 'stack'], [t.nav.experience, 'experiencia']]
-  useEffect(() => {
-    if (!open) return
-    const k = (ev) => { if (ev.key === 'Escape') setOpen(false) }
-    addEventListener('keydown', k)
-    return () => removeEventListener('keydown', k)
-  }, [open])
-  const jump = (id) => { setOpen(false); go(id) }
   return <>
-    <div className="lnav">
+    <div className="lnav lg">
       <div className="lnav-in">
-        <button className="name" onClick={() => jump('home')}>Mauricio Santos</button>
+        <button className="name" onClick={() => go('home')}>Mauricio Santos</button>
         <div className="right">
           {items.map(([lbl, id]) => (
-            <button key={id} className={'lk' + (active === id ? ' on' : '')} onClick={() => jump(id)}>{lbl}</button>
+            <button key={id} className={'lk' + (active === id ? ' on' : '')} onClick={() => go(id)}>{lbl}</button>
           ))}
           <button className="lang" onClick={toggleLanguage} aria-label="Trocar idioma">{language === 'pt' ? 'EN' : 'PT'}</button>
-          <button className="pill" onClick={() => jump('contato')}>{t.nav.contact}</button>
-          <button className={'burger' + (open ? ' x' : '')} onClick={() => setOpen(o => !o)}
-            aria-expanded={open} aria-label={open ? t.nav.close : t.nav.menu}><i></i><i></i></button>
+          <button className="pill" onClick={() => go('contato')}>{t.nav.contact}</button>
         </div>
       </div>
     </div>
-    <div className={'sheet' + (open ? ' on' : '')} onClick={() => setOpen(false)}>
-      <nav onClick={(e) => e.stopPropagation()}>
-        {items.map(([lbl, id]) => (
-          <button key={id} className={active === id ? 'on' : ''} onClick={() => jump(id)}>{lbl}</button>
-        ))}
-        <button onClick={() => jump('contato')}>{t.nav.contact}</button>
-      </nav>
-    </div>
+    <TabBar active={active} go={go} />
   </>
 }
 
-/* ---------------- hero + notebook ---------------- */
-function Hero({ go }) {
+/* Ícones no traço dos SF Symbols: 24px, linha 1.8, pontas redondas. */
+const TAB_ICONS = {
+  home: <path d="M3.8 10.4 12 3.6l8.2 6.8v9.1a1.4 1.4 0 0 1-1.4 1.4H15v-6.2H9v6.2H5.2a1.4 1.4 0 0 1-1.4-1.4z" />,
+  produtos: <><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.2" /><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.2" />
+    <rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.2" /><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2" /></>,
+  projetos: <path d="M3.4 7.6A2.4 2.4 0 0 1 5.8 5.2h3.4l2 2.1h7a2.4 2.4 0 0 1 2.4 2.4v8.1a2.4 2.4 0 0 1-2.4 2.4H5.8a2.4 2.4 0 0 1-2.4-2.4z" />,
+  stack: <><path d="M12 3.4 3.4 7.8 12 12.2l8.6-4.4z" /><path d="m3.4 12 8.6 4.4 8.6-4.4" /><path d="m3.4 16.2 8.6 4.4 8.6-4.4" /></>,
+  experiencia: <><rect x="3.2" y="7.2" width="17.6" height="12.6" rx="2.6" /><path d="M9 7.2V5.6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 5.6v1.6M3.2 12.6h17.6" /></>,
+}
+const TABS = ['home', 'produtos', 'projetos', 'stack', 'experiencia']
+
+/* Barra de abas flutuante, de vidro, como no iOS: só no celular e no tablet.
+   Rolando para baixo ela se recolhe na aba atual (o conteúdo ganha a tela);
+   para cima, ou com um toque nela, volta inteira. */
+function TabBar({ active, go }) {
   const t = useTranslation()
+  const [min, setMin] = useState(false)
+  useEffect(() => {
+    let last = scrollY, raf = null
+    const frame = () => {
+      raf = null
+      const y = scrollY, d = y - last
+      if (Math.abs(d) < 6) return
+      setMin(d > 0 && y > 240)
+      last = y
+    }
+    const on = () => { if (raf == null) raf = requestAnimationFrame(frame) }
+    addEventListener('scroll', on, { passive: true })
+    return () => { removeEventListener('scroll', on); if (raf != null) cancelAnimationFrame(raf) }
+  }, [])
+  /* o contato não tem aba: enquanto ele está na tela, a lente fica na última */
+  const cur = Math.max(0, TABS.indexOf(active === 'contato' ? 'experiencia' : active))
+  const press = (id, i) => {
+    if (min && i === cur) { setMin(false); return }
+    go(id)
+  }
+  return <nav className={'tabbar lg' + (min ? ' min' : '')} style={{ '--i': cur }} aria-label="Seções">
+    <span className="tab-lens" aria-hidden="true" />
+    {TABS.map((id, i) => (
+      <button key={id} className={'tab' + (i === cur ? ' on' : '')} onClick={() => press(id, i)}
+        aria-current={i === cur ? 'true' : undefined} tabIndex={min && i !== cur ? -1 : 0}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TAB_ICONS[id]}</svg>
+        <span>{t.tabs[id]}</span>
+      </button>
+    ))}
+  </nav>
+}
+
+/* ---------------- hero + notebook ---------------- */
+function Hero({ go, open }) {
+  const t = useTranslation()
+  const { language } = useLanguage()
+  const projects = useProjects()
+  const { dc, mm } = useProducts()
+  /* as notificações do iPhone: cada uma abre o projeto dela */
+  const notes = useMemo(() => {
+    const pm = projects.findIndex(x => x.id === 'patchmap')
+    return [
+      { id: 'patchmap', app: 'PatchMap', body: projects[pm]?.head, color: 'linear-gradient(160deg,#4aa8ff,#0a5cff)', onClick: () => open(pm),
+        icon: <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><rect x="4" y="5" width="16" height="12" rx="2.5" /><path d="M8 9v4M12 9v4M16 9v4M9 21h6" /></svg> },
+      { id: 'dc', app: dc.name, body: dc.head, color: 'linear-gradient(160deg,#9a7dff,#5b3df5)', onClick: () => open(dc),
+        icon: <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 8 4 4-4 4M12 16h6" /></svg> },
+      { id: 'mm', app: mm.name, body: mm.head, color: 'linear-gradient(160deg,#b8ff6a,#4fb81c)', onClick: () => open(mm),
+        icon: <svg viewBox="0 0 24 24" fill="none" stroke="#0a1206" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 17l5-5 4 4 7-8" /><path d="M15 8h5v5" /></svg> },
+      /* o resto dos projetos entra no rodízio, com o ícone na cor de cada um */
+      ...projects.map((x, i) => ({ x, i })).filter(({ x }) => x.id !== 'patchmap').map(({ x, i }) => ({
+        id: x.id, app: x.name, body: x.head, onClick: () => open(i),
+        color: `linear-gradient(160deg,${x.glow},${x.accent})`,
+        icon: <b>{x.name.charAt(0)}</b>,
+      })),
+    ]
+  }, [projects, dc, mm, open])
   const cue = useRef(null)
   const intro = useParallax(0.22, 180)   // o bloco de abertura sobe mais devagar que a página
-  const photo = useParallax(0.1, 60)     // a foto do "sobre" desliza dentro da moldura
 
   /* o convite de rolagem some assim que a página sai do topo, para não competir
      com o notebook que abre logo abaixo */
@@ -386,19 +571,29 @@ function Hero({ go }) {
       </div>
     </div>
 
-    <MacbookScroll title={t.hero.scrollHint}><MacScreen /></MacbookScroll>
+    <MacbookScroll title={t.hero.scrollHint}><MacScreen open={open} go={go} notes={notes} /></MacbookScroll>
+    <PhoneScroll title={t.hero.phone.title} hint={t.hero.phone.hint} live={t.hero.phone.live} status={t.hero.phone.status}
+      nowLabel={t.hero.phone.now} minLabel={t.hero.phone.min} notes={notes} photo="/profile.jpeg" locale={language === 'pt' ? 'pt-BR' : 'en-US'} />
 
-    {/* fallback do "sobre" no celular, onde a tela do notebook fica pequena demais */}
+    {/* no celular o notebook sai e o "sobre" entra como cartão de contato do iOS:
+        foto grande com o título por cima, texto embaixo e os números em widgets */}
     <div className="mbio">
-      <div className="mphoto"><img src="/profile.jpeg" alt="Mauricio Santos" ref={photo} /></div>
-      <h3>{t.hero.aboutTitle}</h3>
-      <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP1 }} />
-      <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP2 }} />
-      <div className="sb2">
+      <Reveal className="mposter" y={24}>
+        <img src="/profile.jpeg" alt="Mauricio Santos" decoding="async" />
+        <div className="mcap">
+          <span>{t.hero.aboutNav}</span>
+          <h3>{t.hero.aboutTitle}</h3>
+        </div>
+      </Reveal>
+      <Reveal className="mtext" delay={60} y={16}>
+        <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP1 }} />
+        <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP2 }} />
+      </Reveal>
+      <Reveal className="mwid" delay={100} y={16}>
         <div><b>9</b><span>{t.hero.stats.projects}</span></div>
         <div><b>2+</b><span>{t.hero.stats.years}</span></div>
         <div><b>2</b><span>{t.hero.stats.degrees}</span></div>
-      </div>
+      </Reveal>
     </div>
 
     <div className="wrap hero-foot"><p className="foot">{t.hero.footNote}</p></div>
@@ -560,8 +755,11 @@ function Products({ open }) {
           <span className="bmeta"><span className="live"><i></i>{t.products.live}</span><span>{dc.type}</span></span>
           <h3>{dc.name}</h3>
           <p className="bhead">{dc.head}</p>
+          {/* no card vai a tela do celular, igual ao MINIMAU; o print do desktop fica no detalhe */}
+          <span className="bphone">
+            <Device image="/devconcursado-mobile.jpg" alt={dc.name} scale={0.86} parallaxStrength={8} rotateStrength={5} />
+          </span>
           <span className="bfeat">{t.products.dcFeatures.map(f => <span key={f}>{f}</span>)}</span>
-          <span className="bshot"><Shot src={dc.images[0]} alt={dc.name} /></span>
           <span className="bcta">{t.products.open}<Arrow /></span>
         </button>
       </Reveal>
@@ -593,11 +791,13 @@ function Products({ open }) {
 }
 
 /* ---------------- apps mobile ---------------- */
-const FAN = ['l', 'c', 'r']
+/* Com dois aparelhos o leque abre só as pontas; com três, o do meio fica na frente. */
+const fanSlots = n => (n === 2 ? ['l', 'r'] : ['l', 'c', 'r'])
 
 function MobileApps({ open }) {
   const t = useTranslation()
   const apps = useMobileApps()
+  const slots = fanSlots(apps.length)
   return <TechScan><section id="mobile" className="mobsec">
     <div className="wrap">
       <Reveal className="chapter" y={14}>{t.mobile.chapter}</Reveal>
@@ -605,11 +805,11 @@ function MobileApps({ open }) {
       <Reveal className="lede" delay={110}>{t.mobile.lede}</Reveal>
     </div>
     <Reveal className="fanwrap" delay={80} y={34}>
-      <div className="fanout">
+      <div className={'fanout' + (apps.length === 2 ? ' duo' : '')}>
         {apps.map((a, i) => (
-          <button key={a.id} className={'fanit ' + FAN[i]} onClick={() => open(a.target)}
+          <button key={a.id} className={'fanit ' + slots[i]} onClick={() => open(a.target)}
             aria-label={`${t.mobile.open}: ${a.name}`}>
-            <Device image={a.image} alt={a.name} scale={i === 1 ? 1 : 0.86} parallaxStrength={10} rotateStrength={4} />
+            <Device image={a.image} alt={a.name} scale={slots[i] === 'c' ? 1 : 0.86} parallaxStrength={10} rotateStrength={4} />
             <span className="fanlbl"><b>{a.name}</b><i>{a.tag}</i></span>
           </button>
         ))}
@@ -760,7 +960,6 @@ function Contact() {
   }
   return <section id="contato" className="cta-sec">
     <div className="wrap">
-      <Reveal className="chapter" y={14}>{t.contact.chapter}</Reveal>
       <Reveal as="h2" className="big" delay={50}>{t.contact.title}<span className="dim">{t.contact.dim}</span></Reveal>
       <Reveal className="lede" delay={110}>{t.contact.lede}</Reveal>
       <Reveal className="crow" delay={170}>
@@ -801,7 +1000,7 @@ function Detail({ index, close, goto }) {
     onClose={close}
     scrollRef={topRef}
     gradientColor={p?.glow || glowOf(p?.accent)}
-    animationVariant="scale"
+    animationVariant={SHEET.matches ? 'sheet' : 'scale'}
     animationSpeed="normal"
     springStiffness={240}
     springDamping={28}
@@ -905,7 +1104,7 @@ export default function Site() {
 
   return <>
     <Nav active={active} go={go} />
-    <Hero go={go} />
+    <Hero go={go} open={setDetail} />
     <Latest open={setDetail} />
     <Products open={setDetail} />
     <MobileApps open={setDetail} />

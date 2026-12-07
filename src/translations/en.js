@@ -1,5 +1,8 @@
 export const en = {
   // Header / navigation
+  // mobile tab bar
+  tabs: { home: 'Home', produtos: 'Products', projetos: 'Projects', stack: 'Stack', experiencia: 'Career' },
+
   nav: {
     products: 'Products',
     overview: 'Overview',
@@ -18,6 +21,15 @@ export const en = {
     ctaProjects: 'See projects',
     ctaTalk: 'Get in touch',
     scrollCue: 'Scroll down',
+    // hero iPhone on mobile
+    phone: {
+      title: 'Scroll to unlock',
+      hint: 'Tap a notification to open the project.',
+      live: 'Available for projects',
+      status: 'online',
+      now: 'now',
+      min: 'min'
+    },
     scrollHint: 'Scroll to open',
     url: 'mauriciosts.com/about',
     aboutNav: 'About me',
@@ -71,14 +83,6 @@ export const en = {
       problem: 'The Leite Potiguar programme delivers milk every day across several points in the state, and the staff records that operation on the phone, with the app already published on the Play Store.',
       solution: 'I joined the app after it was live: I keep what already runs working, fix what comes up and keep evolving the operation screens, from login to the record at the distribution point.',
       description: 'The Leite Potiguar app on the Play Store, where I handle maintenance.'
-    },
-    ssk: {
-      type: 'Mobile app',
-      role: 'Own product',
-      head: 'A master password that never leaves the device.',
-      problem: 'A password manager almost always asks you to trust a server: the key that opens everything sits on the other side.',
-      solution: 'SSK — Sethas Security Keys — keeps the vaults on the device itself, encrypted locally: the master password is never sent and cannot be recovered by me. It unlocks by master password or biometrics, holds more than one vault on the same device, and ships a recovery kit for whoever forgets. Under development.',
-      description: 'Password vault encrypted locally: nothing leaves the device. Under development.'
     },
     patchMap: {
       type: 'Mobile app',
@@ -155,12 +159,11 @@ export const en = {
   // Mobile apps
   mobile: {
     chapter: 'Mobile',
-    title: 'Three apps in your pocket.',
+    title: 'Two apps in your pocket.',
     dim: 'Tap a device to open the project.',
-    lede: 'Two I built from scratch: PatchMap, running in the field at SETHAS, and SSK, still under development. On the third, the Leite Potiguar programme app, I came in after it was already on the Play Store and I keep it maintained.',
+    lede: 'I built PatchMap from scratch, and it runs in the field at SETHAS. On the Leite Potiguar programme app I came in after it was already on the Play Store, and I keep it maintained.',
     open: 'Open',
     built: 'Built from scratch',
-    building: 'From scratch · in development',
     maintained: 'Maintenance'
   },
 
@@ -263,9 +266,8 @@ export const en = {
 
   // Contact
   contact: {
-    chapter: 'Contact',
-    title: 'The best time to talk',
-    dim: 'is now.',
+    title: 'Got a project in mind?',
+    dim: "Let's get it built.",
     lede: "I'm open to opportunities, freelance work and partnerships. Send me a message and I'll reply.",
     send: 'Send e-mail',
     copy: 'Copy e-mail',

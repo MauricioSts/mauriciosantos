@@ -14,12 +14,25 @@ import './MacbookScroll.css'
 
 const ICON = { className: 'mbs-ico' }
 
-export default function MacbookScroll({ src, alt = '', title, badge, children, showGradient = false }) {
+const MOBILE_Q = '(max-width:767px)'
+
+/* No celular o notebook não entra: a tela fica pequena demais para ler e a
+   animação de abrir a tampa não funciona em 375px. O "sobre" aparece no lugar,
+   como cartão de contato (ver .mbio no Site). */
+export default function MacbookScroll(props) {
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && matchMedia(MOBILE_Q).matches)
+  useEffect(() => {
+    const mq = matchMedia(MOBILE_Q)
+    const on = () => setIsMobile(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return isMobile ? null : <DesktopMac {...props} />
+}
+
+function DesktopMac({ src, alt = '', title, badge, children, showGradient = false }) {
   const ref = useRef(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => { if (window.innerWidth < 768) setIsMobile(true) }, [])
 
   /* O original cresce a tela com transform:scale, e é daí que vem o borrão: o
      navegador rasteriza a tela no tamanho de layout e amplia o bitmap. Aqui o
@@ -28,7 +41,7 @@ export default function MacbookScroll({ src, alt = '', title, badge, children, s
      tamanho final. O chassi é bem maior que os 32rem do original, então 1.5x
      estouraria a largura da janela em telas de 1366px. */
   const screen = useRef(null)
-  const zoom = isMobile ? 1.2 : 1.34   // a tela nasce em 1.2 para cobrir o vidro da tampa, como no original
+  const zoom = 1.34   // a tela nasce em 1.2 para cobrir o vidro da tampa, como no original
   const resize = useCallback((p) => {
     const el = screen.current; if (!el) return
     const e = Math.min(1, Math.max(0, p / 0.3))

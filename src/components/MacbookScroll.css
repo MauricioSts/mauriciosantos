@@ -40,7 +40,7 @@
   will-change:width,transform;
 }
 .mbs-screenbg{position:absolute;inset:0;border-radius:calc(var(--u) * 1.5625);background:#272729}
-.mbs-screen img{
+.mbs-screen > img{
   position:absolute;inset:0;height:100%;width:100%;border-radius:calc(var(--u) * 1.5625);
   object-fit:cover;object-position:left top;
 }
@@ -143,3 +143,4 @@
   .mbs-wrap{--mbs-w:min(56rem,70vw)}
   .mbs{min-height:200vh;padding:12rem 0}
 }
+
