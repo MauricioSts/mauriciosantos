@@ -4,6 +4,7 @@ export const en = {
   tabs: { home: 'Home', produtos: 'Products', projetos: 'Projects', stack: 'Stack', experiencia: 'Career' },
 
   nav: {
+    language: 'Switch language',
     products: 'Products',
     overview: 'Overview',
     projects: 'Projects',
@@ -16,8 +17,8 @@ export const en = {
 
   // Hero + MacBook screen
   hero: {
-    kick: 'Portfolio',
-    role: '<em>Full-stack Mobile</em> Developer.',
+    shortcuts: 'Shortcuts',
+    role: 'Full-stack Mobile Developer',
     ctaProjects: 'See projects',
     ctaTalk: 'Get in touch',
     scrollCue: 'Scroll down',
@@ -159,8 +160,8 @@ export const en = {
   // Mobile apps
   mobile: {
     chapter: 'Mobile',
-    title: 'Two apps in your pocket.',
-    dim: 'Tap a device to open the project.',
+    title: 'Two apps in use',
+    dim: 'in Rio Grande do Norte.',
     lede: 'I built PatchMap from scratch, and it runs in the field at SETHAS. On the Leite Potiguar programme app I came in after it was already on the Play Store, and I keep it maintained.',
     open: 'Open',
     built: 'Built from scratch',
@@ -169,9 +170,9 @@ export const en = {
 
   stack: {
     chapter: 'Stack',
-    title: 'React. TypeScript. React Native.',
-    dim: 'A tool is a means, not an identity.',
-    lede: 'Everything here got in for a concrete reason: it solved a problem in a real project, and stayed because it kept solving it.',
+    title: 'From interface',
+    dim: 'to database.',
+    lede: 'I use React and TypeScript on the web, React Native for mobile apps, and Django with PostgreSQL for the PatchMap back end.',
     usageTitle: 'Where I use it most',
     usageNote: 'Weighted by real use: what carries my work today, not a raw repository count.',
     core: {
@@ -260,13 +261,13 @@ export const en = {
   },
 
   education: {
-    ifrn: { course: 'Technology in Systems for Internet', school: 'IFRN', when: '2023 to present', status: 'IN PROGRESS' },
-    estacio: { course: "Bachelor's in Software Engineering", school: 'Estácio', when: 'Ongoing', status: 'IN PROGRESS' }
+    ifrn: { course: 'Technology in Systems for Internet', school: 'IFRN', when: '2023 to present', status: 'In progress' },
+    estacio: { course: "Bachelor's in Software Engineering", school: 'Estácio', when: 'Ongoing', status: 'In progress' }
   },
 
   // Contact
   contact: {
-    title: 'Got a project in mind?',
+    title: 'Have an idea?',
     dim: "Let's get it built.",
     lede: "I'm open to opportunities, freelance work and partnerships. Send me a message and I'll reply.",
     send: 'Send e-mail',

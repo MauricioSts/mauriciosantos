@@ -1,7 +1,12 @@
-import { useState, useEffect, useRef, useLayoutEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { AnimatePresence, motion as Motion } from 'framer-motion'
 import { useLanguage } from './contexts/LanguageContext'
 import { useTranslation } from './hooks/useTranslation'
+import { IoGlobeOutline, IoArrowUpOutline } from 'react-icons/io5'
+import Intro from './components/Intro'
+import { glassEvents } from './components/glass'
+import AnimatedContent from './components/AnimatedContent'
+import { techFor } from './data/tech'
 import TechScan from './components/TechScan'
 import ModalCard from './components/ModalCards'
 import Device from './components/Device'
@@ -138,10 +143,10 @@ function useMobileApps() {
 function useStacks() {
   const g = useTranslation().stack.groups
   return useMemo(() => ({
-    [g.web]: [['React', '⚛'], ['TypeScript', 'TS'], ['JavaScript', 'JS']],
-    [g.mobile]: [['React Native', '⚛'], ['Flutter', '◇'], ['Dart', '◑']],
-    [g.backend]: [['Node.js', '⬡'], ['Django', 'dj'], ['Docker', '⛴'], ['Git', 'G'], ['Vercel', '▲']],
-    [g.database]: [['PostgreSQL', 'P'], ['Firebase', 'F'], ['Supabase', 'S']],
+    [g.web]: ['React', 'TypeScript', 'JavaScript'],
+    [g.mobile]: ['React Native', 'Flutter', 'Dart'],
+    [g.backend]: ['Node.js', 'Django', 'Docker', 'Git', 'Vercel'],
+    [g.database]: ['PostgreSQL', 'Firebase', 'Supabase'],
   }), [g])
 }
 
@@ -161,58 +166,11 @@ function useCoreStack() {
   ], [c])
 }
 
-/* ---------------- reveal ---------------- */
-const EASE = 'cubic-bezier(.32,.72,0,1)'
-const TRANS = `opacity 1s ${EASE}, transform 1.1s ${EASE}, filter 1s ${EASE}`
-/* Entrada na tela: nasce visível e só esconde o que está abaixo da dobra; quando
-   chega a 90% da altura, entra. Usado pelo Reveal, pelos títulos e contadores. */
-function useEnter(ref) {
-  const [st, setSt] = useState('show')
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (el && el.getBoundingClientRect().top > viewport().h * 0.9) setSt('pre')
-  }, [ref])
-  useEffect(() => {
-    if (st !== 'pre') return
-    const check = () => {
-      const el = ref.current; if (!el) return
-      const r = el.getBoundingClientRect()
-      if (r.top < viewport().h * 0.9 && r.bottom > -40) { setSt('in'); off() }
-    }
-    const off = () => { removeEventListener('scroll', check); removeEventListener('resize', check); clearTimeout(tm) }
-    addEventListener('scroll', check, { passive: true }); addEventListener('resize', check)
-    const tm = setTimeout(() => { setSt('in'); off() }, 2600) // rede de segurança: nada fica em branco
-    check()
-    return off
-  }, [st, ref])
-  return st
-}
-
-function Reveal({ as = 'div', className = '', style, delay = 0, y = 26, children, ...rest }) {
-  const ref = useRef(null)
-  const hidden = useEnter(ref) === 'pre'
-  const Tag = as
-  return <Tag ref={ref} className={className} {...rest}
-    style={{ ...style, opacity: hidden ? 0 : 1, transform: hidden ? `translateY(${y}px)` : 'none', filter: hidden ? 'blur(10px)' : 'none', transition: TRANS, transitionDelay: (hidden ? 0 : delay) + 'ms' }}>
-    {children}
-  </Tag>
-}
-
-/* Blur Text (React Bits), do jeito da Apple: o título entra palavra por palavra,
-   cada uma saindo do desfoque e subindo um pouco. Terminada a entrada, nenhuma
-   palavra fica com filtro ou transform, então o texto volta a ser vetor nítido. */
-function BlurTitle({ title, dim }) {
-  const ref = useRef(null)
-  const st = useEnter(ref)
-  let n = 0
-  const words = (txt) => txt.split(' ').map((w, k) => {
-    const i = n++
-    return <span key={k} className="bw" style={{ transitionDelay: st === 'in' ? i * 55 + 'ms' : '0ms' }}>{w}{' '}</span>
-  })
-  return <h2 ref={ref} className={'big btitle' + (st === 'pre' ? ' pre' : '')} aria-label={title + ' ' + dim}>
-    <span aria-hidden="true">{words(title)}</span>
-    <span className="dim" aria-hidden="true">{words(dim)}</span>
-  </h2>
+function SectionTitle({ title, dim }) {
+  return <AnimatedContent as="h2" className="big btitle" stagger={0.09} blur={9} distance={18}>
+    <span>{title}</span>{' '}
+    <span className="dim">{dim}</span>
+  </AnimatedContent>
 }
 
 /* Count Up (React Bits): o número sobe de zero quando entra na tela, com a
@@ -244,36 +202,6 @@ function CountUp({ to, suffix = '' }) {
     return () => { io.disconnect(); cancelAnimationFrame(raf); clearTimeout(fin) }
   }, [to])
   return <b ref={ref} className="cup">{v}{suffix}</b>
-}
-
-/* Parallax: o elemento anda em sentido contrário à rolagem, numa fração da
-   distância percorrida, e o CSS lê o deslocamento em --py. Escrever uma variável
-   (e não o transform inteiro) deixa a regra livre para compor com escala. */
-function useParallax(rate = 0.18, max = 140) {
-  const ref = useRef(null)
-  useEffect(() => {
-    if (reduced()) return
-    let raf = null
-    const frame = () => {
-      raf = null
-      const el = ref.current; if (!el) return
-      const r = el.getBoundingClientRect()
-      if (r.bottom < -200 || r.top > viewport().h + 200) return // fora de vista, não gasta quadro
-      const mid = r.top + r.height / 2 - viewport().h / 2
-      /* inteiro: meio pixel de deslocamento borraria o texto no antialiasing */
-      const py = Math.round(Math.max(-max, Math.min(max, -mid * rate)))
-      el.style.setProperty('--py', py + 'px')
-    }
-    const on = () => { if (raf == null) raf = requestAnimationFrame(frame) }
-    addEventListener('scroll', on, { passive: true })
-    addEventListener('resize', on)
-    frame()
-    return () => {
-      removeEventListener('scroll', on); removeEventListener('resize', on)
-      if (raf != null) cancelAnimationFrame(raf)
-    }
-  }, [rate, max])
-  return ref
 }
 
 function useInView(threshold = 0.85) {
@@ -408,8 +336,6 @@ function MacAbout() {
   const t = useTranslation()
   return <>
     <div className="prof">
-      {/* 750x1334 aguenta o mergulho: na tela cheia a célula pede ~710x1300 reais,
-          então a foto é reduzida, nunca ampliada */}
       <div className="ph"><Portrait /><img src="/profile.jpeg" alt="Mauricio Santos" decoding="async" /></div>
       <div className="bio">
         <div className="h">{t.hero.aboutTitle}</div>
@@ -432,7 +358,7 @@ function MacProjects({ open }) {
     <div className="h">{t.nav.projects}</div>
     <div className="pgrid">
       {projects.slice(0, 6).map((p, i) => (
-        <button key={p.id} className="pcard" style={{ '--acc': p.accent, '--glow': p.glow }} onClick={() => open(i)}>
+        <button key={p.id} className="pcard lg" {...glassEvents} style={{ '--acc': p.accent, '--glow': p.glow }} onClick={() => open(i)}>
           <span className="pimg"><img src={p.images[0]} alt="" loading="lazy" decoding="async" /></span>
           <b>{p.name}</b><span>{p.type}</span>
         </button>
@@ -452,13 +378,13 @@ function MacStack() {
       {core.map(u => (
         <div key={u.k}>
           <div className="sl"><span>{u.k}</span><i>{u.where}</i></div>
-          <div className="st2"><i style={{ width: (u.w / max * 100) + '%' }} /></div>
+          <div className="st2"><i style={{ width: (u.w / max * 100) + '%', backgroundColor: techFor(u.k)?.color }} /></div>
         </div>
       ))}
     </div>
     <div className="sgroups">
       {Object.entries(stacks).map(([g, list]) => (
-        <div key={g}><small>{g}</small><div>{list.map(([nm]) => <span key={nm}>{nm}</span>)}</div></div>
+        <div key={g}><small>{g}</small><div>{list.map(nm => <span key={nm}>{nm}</span>)}</div></div>
       ))}
     </div>
   </>
@@ -485,7 +411,7 @@ function MacContact() {
   const t = useTranslation()
   const [copied, setCopied] = useState(false)
   useEffect(() => { if (!copied) return; const tm = setTimeout(() => setCopied(false), 1600); return () => clearTimeout(tm) }, [copied])
-  const copy = async () => { try { await navigator.clipboard?.writeText(MAIL); setCopied(true) } catch { location.href = 'mailto:' + MAIL } }
+  const copy = async () => { try { await navigator.clipboard.writeText(MAIL); setCopied(true) } catch { location.href = 'mailto:' + MAIL } }
   return <div className="mcontact">
     <div className="hh">{t.contact.title}<span>{t.contact.dim}</span></div>
     <p>{t.contact.lede}</p>
@@ -517,18 +443,24 @@ function Nav({ active, go }) {
   const { language, toggleLanguage } = useLanguage()
   const items = [[t.nav.overview, 'home'], [t.nav.products, 'produtos'], [t.nav.projects, 'projetos'], [t.nav.stack, 'stack'], [t.nav.experience, 'experiencia']]
   return <>
-    <div className="lnav lg">
-      <div className="lnav-in">
-        <button className="name" onClick={() => go('home')}>Mauricio Santos</button>
-        <div className="right">
-          {items.map(([lbl, id]) => (
-            <button key={id} className={'lk' + (active === id ? ' on' : '')} onClick={() => go(id)}>{lbl}</button>
-          ))}
-          <button className="lang" onClick={toggleLanguage} aria-label="Trocar idioma">{language === 'pt' ? 'EN' : 'PT'}</button>
-          <button className="pill" onClick={() => go('contato')}>{t.nav.contact}</button>
-        </div>
+    <header className="lnav">
+      <button className="name" onClick={() => go('home')} aria-label="Mauricio Santos">Msts<span>.</span></button>
+      <nav className="section-links lg" {...glassEvents} aria-label={t.nav.menu}>
+        {items.map(([lbl, id]) => (
+          <button key={id} className="lk" aria-current={active === id ? 'location' : undefined} onClick={() => go(id)}>
+            {active === id && <Motion.span className="nav-lens" layoutId="active-section"
+              transition={{ type: 'spring', stiffness: 355, damping: 32 }} />}
+            <span>{lbl}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="right">
+        <button className="lang" onClick={toggleLanguage} aria-label={t.nav.language}>
+          <IoGlobeOutline />{language === 'pt' ? 'EN' : 'PT'}
+        </button>
+        <button className="pill lg" {...glassEvents} onClick={() => go('contato')}>{t.nav.contact}<IoArrowUpOutline /></button>
       </div>
-    </div>
+    </header>
     <TabBar active={active} go={go} />
   </>
 }
@@ -550,7 +482,12 @@ const TABS = ['home', 'produtos', 'projetos', 'stack', 'experiencia']
 function TabBar({ active, go }) {
   const t = useTranslation()
   const [min, setMin] = useState(false)
+  const [atIntro, setAtIntro] = useState(true)
   useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      setAtIntro(entry.intersectionRatio >= 0.2)
+    }, { threshold: 0.2 })
+    observer.observe(document.querySelector('.intro'))
     let last = scrollY, raf = null
     const frame = () => {
       raf = null
@@ -561,15 +498,20 @@ function TabBar({ active, go }) {
     }
     const on = () => { if (raf == null) raf = requestAnimationFrame(frame) }
     addEventListener('scroll', on, { passive: true })
-    return () => { removeEventListener('scroll', on); if (raf != null) cancelAnimationFrame(raf) }
+    return () => {
+      observer.disconnect()
+      removeEventListener('scroll', on)
+      if (raf != null) cancelAnimationFrame(raf)
+    }
   }, [])
+  if (atIntro) return null
   /* o contato não tem aba: enquanto ele está na tela, a lente fica na última */
   const cur = Math.max(0, TABS.indexOf(active === 'contato' ? 'experiencia' : active))
   const press = (id, i) => {
     if (min && i === cur) { setMin(false); return }
     go(id)
   }
-  return <nav className={'tabbar lg' + (min ? ' min' : '')} style={{ '--i': cur }} aria-label="Seções">
+  return <nav className={'tabbar lg' + (min ? ' min' : '')} {...glassEvents} style={{ '--i': cur }} aria-label={t.nav.menu}>
     <span className="tab-lens" aria-hidden="true" />
     {TABS.map((id, i) => (
       <button key={id} className={'tab' + (i === cur ? ' on' : '')} onClick={() => press(id, i)}
@@ -605,59 +547,33 @@ function Hero({ go, open }) {
       })),
     ]
   }, [projects, dc, mm, open])
-  const cue = useRef(null)
-  const intro = useParallax(0.22, 180)   // o bloco de abertura sobe mais devagar que a página
-
-  /* o convite de rolagem some assim que a página sai do topo, para não competir
-     com o notebook que abre logo abaixo */
-  useEffect(() => {
-    const on = () => { if (cue.current) cue.current.style.opacity = Math.max(0, 1 - scrollY / 200) }
-    addEventListener('scroll', on, { passive: true }); on()
-    return () => removeEventListener('scroll', on)
-  }, [])
-
   return <section id="home" className="hero">
-    <div className="wrap hero-in" ref={intro}>
-      <Reveal className="kick" y={14}>{t.hero.kick}</Reveal>
-      <Reveal as="h1" delay={60} y={18}>Mauricio Santos</Reveal>
-      <Reveal className="sub" delay={130} y={18}><b dangerouslySetInnerHTML={{ __html: t.hero.role }} /></Reveal>
-      <Reveal className="cta" delay={200} y={14}>
-        <button className="btn" onClick={() => go('projetos')}>{t.hero.ctaProjects}<span className="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12h13M13 6l6 6-6 6" /></svg></span></button>
-        <a className="alink" href="#contato" onClick={(ev) => { ev.preventDefault(); go('contato') }}>
-          {t.hero.ctaTalk}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M9 6l6 6-6 6" /></svg>
-        </a>
-      </Reveal>
-      {/* convite para rolar até o notebook; o JS apaga assim que a rolagem começa */}
-      <div className="scrollcue" ref={cue}>
-        <span>{t.hero.scrollCue}</span>
-        <i></i>
-      </div>
+    <Intro go={go} links={LINKS} mail={MAIL} />
+    <div id="sobre">
+      <MacbookScroll title={t.hero.scrollHint}><MacScreen open={open} go={go} notes={notes} /></MacbookScroll>
+      <PhoneScroll title={t.hero.phone.title} hint={t.hero.phone.hint} live={t.hero.phone.live} status={t.hero.phone.status}
+        nowLabel={t.hero.phone.now} minLabel={t.hero.phone.min} notes={notes} photo="/profile.jpeg" locale={language === 'pt' ? 'pt-BR' : 'en-US'} />
     </div>
-
-    <MacbookScroll title={t.hero.scrollHint}><MacScreen open={open} go={go} notes={notes} /></MacbookScroll>
-    <PhoneScroll title={t.hero.phone.title} hint={t.hero.phone.hint} live={t.hero.phone.live} status={t.hero.phone.status}
-      nowLabel={t.hero.phone.now} minLabel={t.hero.phone.min} notes={notes} photo="/profile.jpeg" locale={language === 'pt' ? 'pt-BR' : 'en-US'} />
 
     {/* no celular o notebook sai e o "sobre" entra como cartão de contato do iOS:
         foto grande com o título por cima, texto embaixo e os números em widgets */}
     <div className="mbio">
-      <Reveal className="mposter" y={24}>
+      <AnimatedContent className="mposter" distance={24}>
         <img src="/profile.jpeg" alt="Mauricio Santos" decoding="async" />
         <div className="mcap">
           <span>{t.hero.aboutNav}</span>
           <h3>{t.hero.aboutTitle}</h3>
         </div>
-      </Reveal>
-      <Reveal className="mtext" delay={60} y={16}>
+      </AnimatedContent>
+      <AnimatedContent className="mtext" delay={0.06} distance={16}>
         <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP1 }} />
         <p dangerouslySetInnerHTML={{ __html: t.hero.aboutP2 }} />
-      </Reveal>
-      <Reveal className="mwid" delay={100} y={16}>
+      </AnimatedContent>
+      <AnimatedContent className="mwid" delay={0.1} distance={16}>
         <div><CountUp to={9} /><span>{t.hero.stats.projects}</span></div>
         <div><CountUp to={2} suffix="+" /><span>{t.hero.stats.years}</span></div>
         <div><CountUp to={2} /><span>{t.hero.stats.degrees}</span></div>
-      </Reveal>
+      </AnimatedContent>
     </div>
 
     <div className="wrap hero-foot"><p className="foot">{t.hero.footNote}</p></div>
@@ -683,12 +599,12 @@ function Latest({ open }) {
   if (!p) return null
   return <TechScan><section id="ultimo" className="latest" ref={ref}>
     <div className="wrap">
-      <Reveal className="chapter" y={14}>{t.latest.chapter}</Reveal>
-      <BlurTitle title={t.latest.title} dim={t.latest.dim} />
-      <Reveal className="lede" delay={110}>{p.head}</Reveal>
+      <AnimatedContent className="chapter" distance={14}>{t.latest.chapter}</AnimatedContent>
+      <SectionTitle title={t.latest.title} dim={t.latest.dim} />
+      <AnimatedContent className="lede" delay={0.11}>{p.head}</AnimatedContent>
     </div>
-    <Reveal className="lvwrap" delay={80}>
-      <button className="lvideo" style={{ '--acc': p.accent, '--glow': p.glow }} onClick={() => open(i)}
+    <AnimatedContent className="lvwrap" scale={0.96} delay={0.08}>
+      <button className="lvideo lg" {...glassEvents} style={{ '--acc': p.accent, '--glow': p.glow }} onClick={() => open(i)}
         aria-label={`${t.latest.cta}: ${p.name}`}>
         <span className="lframe">
           {seen
@@ -703,7 +619,7 @@ function Latest({ open }) {
           </span>
         </span>
       </button>
-    </Reveal>
+    </AnimatedContent>
   </section></TechScan>
 }
 
@@ -726,35 +642,36 @@ function Highlights({ open }) {
   const nudge = (d) => {
     const el = rail.current; if (!el) return
     const card = el.querySelector('.hcard')
-    el.scrollBy({ left: d * ((card?.offsetWidth || 320) + 20), behavior: 'smooth' })
+    el.scrollBy({ left: d * ((card?.offsetWidth || 320) + parseFloat(getComputedStyle(el).columnGap)), behavior: reduced() ? 'instant' : 'smooth' })
   }
   return <TechScan><section id="projetos" className="projsec">
     <div className="gal-head">
-      <Reveal as="h2" y={18}>{t.portfolio.title}</Reveal>
-      <Reveal className="arrows" delay={80} y={0}>
+      <AnimatedContent as="h2" distance={18}>{t.portfolio.title}</AnimatedContent>
+      <AnimatedContent className="arrows" delay={0.08} distance={0}>
         <button onClick={() => nudge(-1)} disabled={!pos.s} aria-label={t.portfolio.prev}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
         <button onClick={() => nudge(1)} disabled={!pos.e} aria-label={t.portfolio.next}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M9 6l6 6-6 6" /></svg>
         </button>
-      </Reveal>
+      </AnimatedContent>
     </div>
     <div className="rail" ref={rail}>
       {projects.map((p, i) => (
-        <Reveal as="article" key={p.id} className="hcard" delay={Math.min(i, 3) * 70}>
-          <button className="hopen" onClick={() => open(i)} onMouseMove={spot} aria-label={p.name}>
+        <AnimatedContent as="article" key={p.id} className="hcard" delay={Math.min(i, 3) * 0.07}>
+          <button className="hopen lg" {...glassEvents} style={{ '--acc': p.accent, '--glow': p.glow }}
+            onClick={() => open(i)} aria-label={p.name}>
             <div className="top">
-              <div className="n">{p.num} · <span className={p.rainbow ? 'rainbow' : undefined}>{p.type.toUpperCase()}</span></div>
+              <div className="n">{p.name} · <span className={p.rainbow ? 'rainbow' : undefined}>{p.type}</span></div>
               <h3>{p.head}</h3>
               <p className="d">{p.description}</p>
             </div>
-            <div className="art" style={{ '--acc': p.accent, '--glow': p.glow }}>
+            <div className="art">
               <Shot src={p.images[0]} alt={p.name} eager={i < 2} />
               <span className="plus">+</span>
             </div>
           </button>
-        </Reveal>
+        </AnimatedContent>
       ))}
     </div>
   </section></TechScan>
@@ -784,13 +701,6 @@ function useProducts() {
   }), [p])
 }
 
-/* Luz que segue o cursor dentro do card: o CSS lê a posição em --mx/--my. */
-function spot(ev) {
-  const r = ev.currentTarget.getBoundingClientRect()
-  ev.currentTarget.style.setProperty('--mx', (ev.clientX - r.left) + 'px')
-  ev.currentTarget.style.setProperty('--my', (ev.clientY - r.top) + 'px')
-}
-
 function Products({ open }) {
   const t = useTranslation()
   const { dc, mm } = useProducts()
@@ -808,13 +718,13 @@ function Products({ open }) {
 
   return <TechScan><section id="produtos" className="prodsec" ref={ref}>
     <div className="wrap">
-      <Reveal className="chapter" y={14}>{t.products.chapter}</Reveal>
-      <BlurTitle title={t.products.title} dim={t.products.dim} />
-      <Reveal className="lede" delay={110}>{t.products.lede}</Reveal>
+      <AnimatedContent className="chapter" distance={14}>{t.products.chapter}</AnimatedContent>
+      <SectionTitle title={t.products.title} dim={t.products.dim} />
+      <AnimatedContent className="lede" delay={0.11}>{t.products.lede}</AnimatedContent>
     </div>
     <div className="bento">
-      <Reveal as="article" className="bcard bcard-dc" delay={60} y={40}>
-        <button className="bopen" style={{ '--acc': dc.accent, '--glow': dc.glow }} onMouseMove={spot}
+      <AnimatedContent as="article" className="bcard bcard-dc" delay={0.06} distance={40}>
+        <button className="bopen lg" {...glassEvents} style={{ '--acc': dc.accent, '--glow': dc.glow }}
           onClick={() => open(dc)} aria-label={`${t.products.open}: ${dc.name}`}>
           <span className="bmeta"><span className="live"><i></i>{t.products.live}</span><span>{dc.type}</span></span>
           <h3>{dc.name}</h3>
@@ -826,9 +736,9 @@ function Products({ open }) {
           <span className="bfeat">{t.products.dcFeatures.map(f => <span key={f}>{f}</span>)}</span>
           <span className="bcta">{t.products.open}<Arrow /></span>
         </button>
-      </Reveal>
-      <Reveal as="article" className="bcard bcard-mm" delay={160} y={40}>
-        <button className="bopen" style={{ '--acc': mm.accent, '--glow': mm.glow }} onMouseMove={spot}
+      </AnimatedContent>
+      <AnimatedContent as="article" className="bcard bcard-mm" delay={0.16} distance={40}>
+        <button className="bopen lg" {...glassEvents} style={{ '--acc': mm.accent, '--glow': mm.glow }}
           onClick={() => open(mm)} aria-label={`${t.products.open}: ${mm.name}`}>
           <span className="bmeta"><span className="live"><i></i>{t.products.live}</span><span>{mm.type}</span></span>
           <h3>{mm.name}</h3>
@@ -849,7 +759,7 @@ function Products({ open }) {
           <span className="bfeat">{t.products.mmFeatures.map(f => <span key={f}>{f}</span>)}</span>
           <span className="bcta">{t.products.open}<Arrow /></span>
         </button>
-      </Reveal>
+      </AnimatedContent>
     </div>
   </section></TechScan>
 }
@@ -864,11 +774,11 @@ function MobileApps({ open }) {
   const slots = fanSlots(apps.length)
   return <TechScan><section id="mobile" className="mobsec">
     <div className="wrap">
-      <Reveal className="chapter" y={14}>{t.mobile.chapter}</Reveal>
-      <BlurTitle title={t.mobile.title} dim={t.mobile.dim} />
-      <Reveal className="lede" delay={110}>{t.mobile.lede}</Reveal>
+      <AnimatedContent className="chapter" distance={14}>{t.mobile.chapter}</AnimatedContent>
+      <SectionTitle title={t.mobile.title} dim={t.mobile.dim} />
+      <AnimatedContent className="lede" delay={0.11}>{t.mobile.lede}</AnimatedContent>
     </div>
-    <Reveal className="fanwrap" delay={80} y={34}>
+    <AnimatedContent className="fanwrap" delay={0.08} distance={34}>
       <div className={'fanout' + (apps.length === 2 ? ' duo' : '')}>
         {apps.map((a, i) => (
           <button key={a.id} className={'fanit ' + slots[i]} onClick={() => open(a.target)}
@@ -878,7 +788,7 @@ function MobileApps({ open }) {
           </button>
         ))}
       </div>
-    </Reveal>
+    </AnimatedContent>
   </section></TechScan>
 }
 
@@ -891,7 +801,9 @@ function Bars() {
     {core.map(u => (
       <div className="bar" key={u.k}>
         <div className="bl"><span>{u.k}</span><span>{u.where}</span></div>
-        <div className="track"><div className="fill" style={{ width: seen ? (u.w / max * 100) + '%' : 0 }}></div></div>
+        <div className="track">
+          <div className="fill" style={{ width: seen ? (u.w / max * 100) + '%' : 0, backgroundColor: techFor(u.k)?.color }} />
+        </div>
       </div>
     ))}
   </div>
@@ -906,10 +818,10 @@ function Stack() {
   useEffect(() => { setTab(0) }, [firstKey]) // troca de idioma reordena as abas
   return <TechScan><section id="stack">
     <div className="wrap">
-      <Reveal className="chapter" y={14}>{t.stack.chapter}</Reveal>
-      <BlurTitle title={t.stack.title} dim={t.stack.dim} />
-      <Reveal className="lede" delay={110}>{t.stack.lede}</Reveal>
-      <Reveal delay={80} style={{ marginTop: 56 }}>
+      <AnimatedContent className="chapter" distance={14}>{t.stack.chapter}</AnimatedContent>
+      <SectionTitle title={t.stack.title} dim={t.stack.dim} />
+      <AnimatedContent className="lede" delay={0.11}>{t.stack.lede}</AnimatedContent>
+      <AnimatedContent delay={0.08} style={{ marginTop: 56 }}>
         <div className="segwrap">
           <div className="seg" role="tablist">
             {keys.map((k, i) => (
@@ -917,15 +829,21 @@ function Stack() {
             ))}
           </div>
         </div>
-        <div className="chips">
-          {(stacks[keys[tab]] || []).map(([nm, ic]) => <div className="chip" key={nm}><i>{ic}</i> {nm}</div>)}
-        </div>
-      </Reveal>
-      <Reveal delay={60}>
+        <AnimatedContent key={keys[tab]} className="chips" trigger="mount" distance={12} stagger={0.045} duration={0.45}>
+          {stacks[keys[tab]].map(name => {
+            const tech = techFor(name)
+            return <div className="chip" key={name}>
+              {tech && <tech.Icon color={tech.color} aria-hidden="true" />}
+              {name}
+            </div>
+          })}
+        </AnimatedContent>
+      </AnimatedContent>
+      <AnimatedContent delay={0.06}>
         <div className="subhead" style={{ marginTop: 96 }}>{t.stack.usageTitle}</div>
         <Bars />
         <p className="foot">{t.stack.usageNote}</p>
-      </Reveal>
+      </AnimatedContent>
     </div>
   </section></TechScan>
 }
@@ -956,9 +874,9 @@ function Experience() {
   }, [])
   return <TechScan><section id="experiencia">
     <div className="wrap">
-      <Reveal className="chapter" y={14}>{t.experience.chapter}</Reveal>
-      <BlurTitle title={t.experience.title} dim={t.experience.dim} />
-      <Reveal className="lede" delay={110}>{t.experience.lede}</Reveal>
+      <AnimatedContent className="chapter" distance={14}>{t.experience.chapter}</AnimatedContent>
+      <SectionTitle title={t.experience.title} dim={t.experience.dim} />
+      <AnimatedContent className="lede" delay={0.11}>{t.experience.lede}</AnimatedContent>
       <div className="exp" ref={wrapRef}>
         <div className="vrail"><i ref={fillRef}></i></div>
         {experiences.map((e, i) => (
@@ -992,15 +910,15 @@ function Experience() {
           </div>
         ))}
       </div>
-      <Reveal className="subhead">{t.experience.eduTitle}</Reveal>
+      <AnimatedContent className="subhead">{t.experience.eduTitle}</AnimatedContent>
       <div className="edu">
         {edu.map((d, i) => (
-          <Reveal className="educard" key={d.course} delay={i * 70}>
+          <AnimatedContent className="educard" key={d.course} delay={i * 0.07}>
             <div className="st">{d.status}</div>
             <div className="c">{d.course}</div>
             <div className="s">{d.school}</div>
             <div className="w">{d.when}</div>
-          </Reveal>
+          </AnimatedContent>
         ))}
       </div>
     </div>
@@ -1020,23 +938,23 @@ function Contact() {
   const [copied, setCopied] = useState(false)
   useEffect(() => { if (!copied) return; const tm = setTimeout(() => setCopied(false), 1800); return () => clearTimeout(tm) }, [copied])
   const copy = async () => {
-    try { await navigator.clipboard?.writeText(MAIL); setCopied(true) } catch { location.href = 'mailto:' + MAIL }
+    try { await navigator.clipboard.writeText(MAIL); setCopied(true) } catch { location.href = 'mailto:' + MAIL }
   }
   return <section id="contato" className="cta-sec">
     <div className="wrap">
-      <BlurTitle title={t.contact.title} dim={t.contact.dim} />
-      <Reveal className="lede" delay={110}>{t.contact.lede}</Reveal>
-      <Reveal className="crow" delay={170}>
+      <SectionTitle title={t.contact.title} dim={t.contact.dim} />
+      <AnimatedContent className="lede" delay={0.11}>{t.contact.lede}</AnimatedContent>
+      <AnimatedContent className="crow" delay={0.17}>
         <a className="btn" href={'mailto:' + MAIL}>{t.contact.send}<span className="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12h13M13 6l6 6-6 6" /></svg></span></a>
         <button className="btn ghost" onClick={copy}>{copied ? t.contact.copied : t.contact.copy}</button>
-      </Reveal>
-      <Reveal className="foot" delay={220} style={{ textAlign: 'center' }}>{MAIL}</Reveal>
-      <Reveal className="social" delay={260}>
+      </AnimatedContent>
+      <AnimatedContent className="foot" delay={0.22} style={{ textAlign: 'center' }}>{MAIL}</AnimatedContent>
+      <AnimatedContent className="social" delay={0.26}>
         <a href={LINKS.github} target="_blank" rel="noopener noreferrer" aria-label={t.contact.labels.github}>{ICONS.github}</a>
         <a href={LINKS.linkedin} target="_blank" rel="noopener noreferrer" aria-label={t.contact.labels.linkedin}>{ICONS.linkedin}</a>
         <a href={LINKS.store} target="_blank" rel="noopener noreferrer" aria-label={t.contact.labels.store}>{ICONS.store}</a>
         <a href={'mailto:' + MAIL} aria-label={t.contact.labels.email}>{ICONS.email}</a>
-      </Reveal>
+      </AnimatedContent>
     </div>
   </section>
 }
@@ -1094,7 +1012,7 @@ function DetailContent({ p, index, close, goto }) {
     </div></div>
 
     <div className="dhero">
-      <div className="n">{t.detail.project.toUpperCase()} {p.num} · <span className={p.rainbow ? 'rainbow' : undefined}>{p.type.toUpperCase()}</span></div>
+      <div className="n"><span className={p.rainbow ? 'rainbow' : undefined}>{p.type}</span> · {p.year}</div>
       <h1>{p.name}</h1>
       <p className="t">{p.head}</p>
       <div className={p.portrait ? 'dpanel portrait' : 'dpanel'} style={{ '--acc': p.accent, '--glow': p.glow }}>
@@ -1129,8 +1047,8 @@ function DetailContent({ p, index, close, goto }) {
 
     {listed && (
       <div className="dpair">
-        <button onClick={() => goto(prev)}><small>{t.detail.prev}</small><h4>{projects[prev].name}</h4></button>
-        <button className="nx" onClick={() => goto(next)}><small>{t.detail.next}</small><h4>{projects[next].name}</h4></button>
+        <button className="lg" {...glassEvents} onClick={() => goto(prev)}><small>{t.detail.prev}</small><h4>{projects[prev].name}</h4></button>
+        <button className="nx lg" {...glassEvents} onClick={() => goto(next)}><small>{t.detail.next}</small><h4>{projects[next].name}</h4></button>
       </div>
     )}
   </div></TechScan>
@@ -1163,7 +1081,7 @@ export default function Site() {
 
   const go = (id) => {
     const el = document.getElementById(id)
-    if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 52, behavior: 'smooth' })
+    if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: reduced() ? 'instant' : 'smooth' })
   }
 
   return <>

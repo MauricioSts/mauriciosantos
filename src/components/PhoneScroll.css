@@ -37,7 +37,7 @@
 .psc-screen{position:relative;width:100%;height:100%;border-radius:calc(var(--pu) * 13.6);overflow:hidden;background:#000;
   isolation:isolate;font-size:calc(var(--pu) * 4.5);color:#fff;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.psc-wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%}
+.psc-wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:18% center}
 /* escurece em cima (relógio) e embaixo (notificações), deixa o rosto no meio */
 .psc-scrim{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.12) 36%,rgba(0,0,0,.18) 52%,rgba(0,0,0,.82))}
 .psc-sleep{position:absolute;inset:0;background:#000;z-index:9;pointer-events:none}
@@ -52,7 +52,7 @@
 .psc-island{position:absolute;top:calc(var(--pu) * 3);left:5%;z-index:4;width:90%;height:8.6%;
   border-radius:22px;background:#000;overflow:hidden;will-change:clip-path}
 .psc-live{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--pu) * 3);padding:0 calc(var(--pu) * 4)}
-.psc-live img{width:calc(var(--pu) * 11);height:calc(var(--pu) * 11);border-radius:50%;object-fit:cover;object-position:center 20%;flex:none}
+.psc-avatar{width:calc(var(--pu) * 11);aspect-ratio:1;border-radius:50%;overflow:hidden;flex:none;contain:size}
 .psc-live span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
 .psc-live b{font-size:.92em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .psc-live span i{font-style:normal;font-size:.8em;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

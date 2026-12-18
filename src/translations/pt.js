@@ -4,6 +4,7 @@ export const pt = {
   tabs: { home: 'Início', produtos: 'Produtos', projetos: 'Projetos', stack: 'Stack', experiencia: 'Carreira' },
 
   nav: {
+    language: 'Trocar idioma',
     products: 'Produtos',
     overview: 'Visão geral',
     projects: 'Projetos',
@@ -16,8 +17,8 @@ export const pt = {
 
   // Hero + tela do MacBook
   hero: {
-    kick: 'Portfólio',
-    role: 'Desenvolvedor <em>Full-stack Mobile</em>.',
+    shortcuts: 'Atalhos',
+    role: 'Desenvolvedor Full-stack Mobile',
     ctaProjects: 'Ver projetos',
     ctaTalk: 'Falar comigo',
     scrollCue: 'Role para baixo',
@@ -159,8 +160,8 @@ export const pt = {
   // Apps mobile
   mobile: {
     chapter: 'Mobile',
-    title: 'Dois apps no bolso.',
-    dim: 'Toque no aparelho para abrir o projeto.',
+    title: 'Dois apps',
+    dim: 'em uso no RN.',
     lede: 'O PatchMap eu levantei do zero, e ele roda em campo na SETHAS. No app do Programa Leite Potiguar entrei depois que ele já estava na Play Store e cuido da manutenção.',
     open: 'Abrir',
     built: 'Criado do zero',
@@ -169,9 +170,9 @@ export const pt = {
 
   stack: {
     chapter: 'Stack',
-    title: 'React. TypeScript. React Native.',
-    dim: 'Ferramenta é meio, não identidade.',
-    lede: 'Cada item aqui entrou por um motivo concreto: resolveu um problema em um projeto de verdade, e ficou porque continuou resolvendo.',
+    title: 'Da interface',
+    dim: 'ao banco de dados.',
+    lede: 'Uso React e TypeScript na web, React Native nos apps e Django com PostgreSQL no back-end do PatchMap.',
     usageTitle: 'Onde eu mais uso',
     usageNote: 'Peso pelo uso real: o que sustenta o meu trabalho hoje, e não a contagem bruta de repositórios.',
     core: {
@@ -259,13 +260,13 @@ export const pt = {
   },
 
   education: {
-    ifrn: { course: 'Tecnologia em Sistemas para Internet', school: 'IFRN', when: '2023 até hoje', status: 'EM ANDAMENTO' },
-    estacio: { course: 'Bacharelado em Engenharia de Software', school: 'Estácio', when: 'Cursando', status: 'EM ANDAMENTO' }
+    ifrn: { course: 'Tecnologia em Sistemas para Internet', school: 'IFRN', when: '2023 até hoje', status: 'Em andamento' },
+    estacio: { course: 'Bacharelado em Engenharia de Software', school: 'Estácio', when: 'Cursando', status: 'Em andamento' }
   },
 
   // Contato
   contact: {
-    title: 'Tem um projeto em mente?',
+    title: 'Tem uma ideia?',
     dim: 'Vamos tirar do papel.',
     lede: 'Estou aberto a oportunidades, freelas e parcerias. Me manda uma mensagem que eu respondo.',
     send: 'Enviar e-mail',

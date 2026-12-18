@@ -5,11 +5,12 @@ export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState(() => {
     // Verifica se há um idioma salvo no localStorage
     const savedLanguage = localStorage.getItem('language')
-    return savedLanguage || 'pt'
+    return savedLanguage === 'en' ? 'en' : 'pt'
   })
 
   useEffect(() => {
     // Salva o idioma no localStorage quando mudar
+    document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
     localStorage.setItem('language', language)
   }, [language])
 

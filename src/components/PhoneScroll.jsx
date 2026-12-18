@@ -109,7 +109,7 @@ function Phone({ title, hint, live, status, nowLabel, minLabel, notes, locale, p
             {/* Dynamic Island: pílula preta que cresce e vira a Live Activity */}
             <Motion.div className="psc-island" style={m({ clipPath: isClip })}>
               <Motion.div className="psc-live" style={m({ opacity: isIn })}>
-                <img src={photo} alt="" />
+                <div className="psc-avatar"><img src={photo} alt="" /></div>
                 <span><b>Mauricio Santos</b><i>{live}</i></span>
                 <em><i />{status}</em>
               </Motion.div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { glassEvents } from './glass'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion as Motion } from 'framer-motion'
 
@@ -79,11 +80,30 @@ export default function ModalCard({
   useEffect(() => {
     if (!open) return
     restore.current = document.activeElement
+    const app = document.getElementById('root')
     panel.current?.focus({ preventScroll: true })
-    return () => { if (restore.current instanceof HTMLElement) restore.current.focus({ preventScroll: true }) }
+    app.inert = true
+    return () => {
+      app.inert = false
+      restore.current?.focus({ preventScroll: true })
+    }
   }, [open])
 
   const onBackdrop = useCallback(() => { if (closeOnBackdropClick) onClose() }, [closeOnBackdropClick, onClose])
+
+  const keepFocus = event => {
+    if (event.key !== 'Tab') return
+    const dialog = event.currentTarget
+    const controls = dialog.querySelectorAll('button:not(:disabled), a[href], [tabindex="0"]')
+    const first = controls[0] || dialog
+    const last = controls[controls.length - 1] || dialog
+    const atStart = event.target === first || event.target === dialog
+    if (event.shiftKey ? atStart : event.target === last) {
+      event.preventDefault()
+      const next = event.shiftKey ? last : first
+      next.focus()
+    }
+  }
 
   const variant = VARIANTS[animationVariant] || VARIANTS.scale
 
@@ -93,7 +113,7 @@ export default function ModalCard({
         <div className={`mc-root ${className}`.trim()}>
           <Motion.div
             className={`mc-backdrop ${backdropClassName}`.trim()}
-            style={{ background: `radial-gradient(120% 85% at ${backdropGradientPosition}, ${gradientColor}59, rgba(0,0,0,.9) 62%)` }}
+            style={{ background: `radial-gradient(120% 85% at ${backdropGradientPosition}, ${gradientColor}59, rgba(0,0,0,.63) 76%)` }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -102,8 +122,11 @@ export default function ModalCard({
           />
           <Motion.div
             ref={panel}
-            className={`mc-modal ${modalClassName}`.trim()}
+            className={`mc-modal lg ${modalClassName}`.trim()}
+            {...glassEvents}
+            style={{ '--glow': gradientColor }}
             role="dialog"
+            onKeyDown={keepFocus}
             aria-modal="true"
             aria-label={ariaLabel}
             tabIndex={-1}
@@ -113,7 +136,7 @@ export default function ModalCard({
             transition={transition}
           >
             {showCloseButton && (
-              <button className="mc-close" onClick={onClose} aria-label={closeLabel}>
+              <button className="mc-close lg" onClick={onClose} aria-label={closeLabel}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             )}
