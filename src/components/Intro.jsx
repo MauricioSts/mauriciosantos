@@ -77,12 +77,7 @@ export default function Intro({ go, mail, links }) {
       <Suspense fallback={null}><Grainient /></Suspense>
     </div>
     <AnimatedContent className="identity" trigger="mount" stagger={0.085} blur={9} distance={20} duration={0.9}>
-      <div className="intro-avatar" title={t.hero.phone.live}>
-        <div><img src="/profile.jpeg" alt="Mauricio Santos" fetchPriority="high" /></div>
-        <span role="img" aria-label={t.hero.phone.live} />
-      </div>
       <h1>Mauricio Santos</h1>
-      <p>{t.hero.role}</p>
       <div className="intro-actions">
         <button onClick={() => go('projetos')}>{t.hero.ctaProjects} <IoArrowForward /></button>
         <a className="lg" {...glassEvents} href="#contato" onClick={event => {
